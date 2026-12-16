@@ -1,7 +1,7 @@
 {
 	"name": "alleo-widget-hello-world",
 	"private": true,
-	"version": "1.1.31",
+	"version": "1.100.1",
 	"type": "module",
 	"scripts": {
 		"build": "tsc && cross-env-shell \"npx vite build --mode $MODE\" && node copy-manifest.js",
