@@ -159,6 +159,18 @@ class HelloWorldWidget extends AlleoWidget<typeof HelloWorldWidget.defaultShared
     }
 
     /**
+     * Runs when the widget is unloaded.
+     *
+     * Most SDK-managed resources are cleaned up automatically. Add manual cleanup
+     * here for any custom timers or event listeners.
+     *
+     * (This code is optional... if you don't have anything to destroy, there is no need to override this.)
+     */
+    public override destroy(): void | Promise<void> {
+        return super.destroy()
+    }
+
+    /**
      * Updates the widget's text content and adjusts its size if necessary.
      * @param text The new text to display in the widget.
      */
