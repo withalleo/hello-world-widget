@@ -82,6 +82,8 @@ Settings without `readonly` or `hidden` are editable. The Hello World widget exp
 
 Keep `interface.json` in sync with the widget's shared variables, settings dialog, and widget bar whenever they change.
 
+[Type definition](https://github.com/withalleo/alleo-widget-docs/blob/main/type-aliases/ObjectInterfaceFileFormat.md)
+
 > **Warning!** Not all AI based tools will respect this. E.g. Browser based AI agents might use the UI (to mimic a human user). Never rely on the interface file to enforce security or privacy!
 
 </details>
