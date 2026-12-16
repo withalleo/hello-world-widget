@@ -5,10 +5,10 @@ import {
     ColorPickerHelper,
     DefaultColors,
     FontPickerHelper,
+    HelpButtonHelper,
     ResizeHelper,
     SettingsDialogHelper,
     SharedVariable,
-    Size,
     TextAlignHelper,
     TextAlignment,
     WidgetSettings,
@@ -21,53 +21,57 @@ import {
  */
 class HelloWorldWidget extends AlleoWidget<typeof HelloWorldWidget.defaultSharedVariables> {
     /**
-     * The WidgetSettings interface allows you to access the settings defined in the manifest.json file, or in organization or deployment-based settings.
-     *
-     * This is useful when you want to use settings that are defined after build, but are specific to deployment or organization.
-     */
-    private static defaultText: string = WidgetSettings.settings.DefaultHelloWorldLabel || 'Hello World!'
-
-    /**
-     * Minimum resize constraints for the widget.
-     *
-     * The default initial size is defined in `manifest.json`.
-     */
-    private static minSize: Size = { width: 150, height: 40 }
-
-    /**
      * the default shared variables for the widget
      * "Shared variables" are a way to synchronize (and save) data between multiple instances of the same widget
-     * Note: The structure of this also provides type safety for this.shared
+     * Note: The structure of this also provides type safety for `this.shared`
      */
     private static readonly defaultSharedVariables = {
-        /* the text content of the label */
-        text: <string>HelloWorldWidget.defaultText,
-        /* the color of the text */
+        /**
+         * the text content of the label
+         *
+         * The WidgetSettings interface allows you to access the settings defined in the manifest.json file, or in organization or deployment-based settings.
+         */
+        text: <string>WidgetSettings.settings.DefaultHelloWorldLabel || 'Hello World!',
+        /** the color of the text. DefaultColors gets its values from the organization settings. */
         color: <string>DefaultColors.text,
     }
 
+    private settingsDialogHelper: SettingsDialogHelper
+
     /**
-     * Sets up observers and UI helpers for settings, font, color, and resizing.
+     * Let's initialize our widget by setting up observers and UI helpers for settings, font, color, and resizing.
      *
      * It is called when the widget is loaded.
      */
     constructor() {
         super(HelloWorldWidget.defaultSharedVariables)
 
-        // Initialize the widget with the default text.
+        /*
+         * Initialize the widget with the default text.
+         *
+         * `this.shared.text` is a shared variable that is synchronized among multiple instances of the widget.
+         *
+         * If one user changes the text (`this.shared.text = "whatever"`) it will update for all other users as well.
+         *
+         * So this.shared.text will always contain the latest value of the text, even if it was changed by another user.
+         */
         this.updateText(this.shared.text)
 
-        // Set up an observer to update the text whenever the shared variable `text` changes.
+        /*
+         * Let's set up an observer to update the text whenever the shared variable `text` changes.
+         *
+         * This will trigger if you or someone else updates the shared variable.
+         */
         new SharedVariable.observer(['text'], () => this.updateText(this.shared.text))
 
         /*
-            Add a Settings dialog.
-
-            Note: This helper will add the button for you as well.
-
-            The dialog is based on the Angular Formly format.
+         * Add a Settings dialog.
+         *
+         * Note: This helper will add the button for you as well.
+         *
+         * The dialog is based on the Angular Formly format.
          */
-        const settingsDialogHelper = new SettingsDialogHelper(
+        this.settingsDialogHelper = new SettingsDialogHelper(
             {
                 fields: [
                     {
@@ -86,14 +90,11 @@ class HelloWorldWidget extends AlleoWidget<typeof HelloWorldWidget.defaultShared
             },
         )
 
-        // If we just created the widget, let's open the settings dialog.
-        if (haptic.creation) settingsDialogHelper.openSettingsDialog()
-
         /*
-             Initialize font picker helper without specific configurations.
-
-             Note: Settings like these will be automatically synchronized between instances of the widget.
-             ie. if you change the font, it will instantly change for everyone else.
+         * Initialize font picker helper without specific configurations.
+         *
+         * Note: Settings like these will be automatically synchronized between instances of the widget.
+         * i.e. if you change the font, it will instantly change for everyone else as well.
          */
         new FontPickerHelper()
 
@@ -103,13 +104,13 @@ class HelloWorldWidget extends AlleoWidget<typeof HelloWorldWidget.defaultShared
             'color',
             // the CSS variable that will be updated with the selected color.
             '--widget-color',
-            // the default color
+            // the default color when rendering
             this.shared.color,
             {
                 label: 'Text color',
                 // Add a custom icon to the color picker. Usually this is a font-awesome 5 solid icon.
                 icon: { icon: 'text', set: 'fas' },
-                // The color palette to use for the color picker, these are customized by the user
+                // The color palette to use for the color picker. (The actual color palette can be customized by the organization.)
                 palette: ColorPalette.Text,
                 // Whether to include the transparent color in the color picker.
                 includeTransparent: false,
@@ -123,7 +124,38 @@ class HelloWorldWidget extends AlleoWidget<typeof HelloWorldWidget.defaultShared
         })
 
         // Allow users to resize the widget while enforcing minimum dimensions.
-        new ResizeHelper(HelloWorldWidget.minSize)
+        new ResizeHelper({ width: 150, height: 40 })
+
+        // Add a help button (this will show the content of public/documentation/help.md)
+        new HelpButtonHelper()
+    }
+
+    public override justCreated() {
+        /*
+         * We do nothing here, but this is called when the widget is first created (on the client which created it).
+         *
+         * This should not contain some UI elements, like settings dialogs, as they should be opened in `justCreatedOptionalUI` instead.
+         */
+    }
+
+    public override justCreatedOptionalUI() {
+        /*
+         * If we just created the widget, let's open the settings dialog.
+         *
+         * Note: the reason for separating UI content is that if a widget is added programmatically (e.g. by an AI agent), it may not be appropriate to open this.
+         */
+        void this.settingsDialogHelper.openSettingsDialog()
+    }
+
+    public override destroy(): void | Promise<void> {
+        /*
+         * Runs when the widget is unloaded.
+         *
+         * Most SDK-managed resources are cleaned up automatically. Add manual cleanup
+         * here for any custom timers or event listeners.
+         *
+         * (This code is optional... if you don't have anything to destroy, there is no need to override this.)
+         */
     }
 
     /**
